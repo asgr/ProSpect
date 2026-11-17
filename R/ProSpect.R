@@ -36,6 +36,10 @@ ProSpectSED = function(SFH = SFHfunc,
                           ff_frac_AGN = 0.1,
                           ff_power_AGN = -0.1,
                           sy_power_AGN = -0.8,
+                          jet_L14 = 0,
+                          jet_nu_p = 0,
+                          jet_alpha_thin = -0.77,
+                          jet_alpha_thick = 0.88,
                           AGNct = 40,
                           AGNrm = 60,
                           AGNan = 30,
@@ -326,6 +330,39 @@ ProSpectSED = function(SFH = SFHfunc,
   }
   colnames(Final)[2] = 'lum'
 
+  ## Extended jet radio (lobes), free normalisation. Added AFTER all radiocont processing
+  ## so the FIR anchors are estimated from the un-jetted spectrum. Generate the pure jet
+  ## luminosity on the radio grid directly (z = 0 jetcont returns Lsun/Hz), convert to
+  ## Lsun/Ang, then merge with addspec like every other component.
+  Jet = NULL
+  if (jet_L14 > 0) {
+    #start above 1e6 Ang so the jet grid never lands exactly on a dust-template node
+    #(addspec log-interpolates the dust side; a coincident sharp node biases it slightly)
+    jetwave = 10^seq(6.01, max(9.4, waveout_max), by = 0.02)
+    jet_nu = jetcont(
+      wave = jetwave,
+      flux = rep(0, length(jetwave)),
+      z = 0,
+      L14 = jet_L14,
+      nu_p = jet_nu_p,
+      alpha_thin = jet_alpha_thin,
+      alpha_thick = jet_alpha_thick,
+      wavesamp = log10(jetwave),
+      flux_in = 'freq',
+      flux_out = 'wave'
+    )
+    Jet = data.frame(wave = jet_nu$wave, lum = jet_nu$flux)
+    Final = addspec(
+      wave1 = Final$wave,
+      flux1 = Final$lum,
+      wave2 = Jet$wave,
+      flux2 = Jet$lum,
+      extrap = 0,
+      waveout = sort(unique(c(log10(Final$wave), log10(Jet$wave))))
+    )
+    colnames(Final)[2] = 'lum'
+  }
+
   ## Previous ProSpect had IGM absorb done on the rest frame
   ## Now do to the observer frame later on
   # if (IGMabsorb > 0) {
@@ -469,6 +506,7 @@ ProSpectSED = function(SFH = SFHfunc,
       StarsUnAtten = StarsUnAtten,
       DustEmit = DustEmit,
       AGN = AGN,
+      Jet = Jet,
       Stars = Stars,
       dustmass = c(
         birth = dustmass_birth,

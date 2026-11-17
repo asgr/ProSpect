@@ -71,18 +71,26 @@ plot.ProSpectSED = function(x,
       lines(x$AGN, col = 'purple', lwd = lwd_comp)
     }
 
+    if(!is.null(x$Jet)){
+      lines(x$Jet, col = 'red', lwd = lwd_comp)
+    }
+
+    leg = c('Total Lum', 'Star Un-Atten', 'Stars Atten', 'Dust Emit', 'AGN')
+    legcol = c('black', 'blue', 'darkgreen', 'brown', 'purple')
+    leglty = c(1, 2, 1, 1, 1)
+    leglwd = c(lwd_main, lwd_comp, lwd_comp, lwd_comp, lwd_comp)
+    if(!is.null(x$Jet)){
+      leg = c(leg, 'Jet')
+      legcol = c(legcol, 'red')
+      leglty = c(leglty, 1)
+      leglwd = c(leglwd, lwd_comp)
+    }
     legend(
       'topright',
-      legend = c(
-        'Total Lum',
-        'Star Un-Atten',
-        'Stars Atten',
-        'Dust Emit',
-        'AGN'
-      ),
-      col = c('black', 'blue', 'darkgreen', 'brown', 'purple'),
-      lty = c(1, 2, 1, 1, 1),
-      lwd = c(lwd_main, lwd_comp, lwd_comp, lwd_comp, lwd_comp)
+      legend = leg,
+      col = legcol,
+      lty = leglty,
+      lwd = leglwd
     )
 
     if(is.null(x$Stars)){

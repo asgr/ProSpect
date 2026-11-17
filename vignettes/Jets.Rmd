@@ -1,0 +1,261 @@
+---
+title: "Radio Jets and Relic Electrons"
+author: "Aaron Robotham"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Radio Jets and Relic Electrons}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE,
+                      fig.width = 7.5, fig.height = 5.5)
+```
+
+## Two kinds of AGN radio
+
+ProSpect now has two distinct routes to radio emission from an active nucleus,
+and they represent different physics in different places:
+
+* **Core radio** (`addradio_AGN`, via `radiocont`): compact emission from in and
+  around the true AGN --- the accretion flow, the base of any outflow, and the
+  nuclear region itself. In ProSpect this is a Marvil et al (2015)
+  free-free/synchrotron mix whose normalisation is *locked to the AGN's own
+  far-infrared*. That anchoring is deliberate: it keeps the core component
+  energetically consistent with the torus, but it means the core term can never
+  produce radio *excess*.
+* **Extended jet radio** (`jet_L14`, via `jetcont`): the radio lobes --- vast
+  reservoirs of relativistic electrons inflated by the jet over tens to hundreds
+  of Myr, radiating synchrotron as they age in the lobe magnetic field. This
+  emission is spatially extended (kpc to hundreds of kpc), has nothing to do
+  with the instantaneous accretion rate, and its normalisation is *free*.
+
+The distinction matters for fitting: a galaxy can have a luminous torus and no
+lobes (radio-quiet quasar), or dead-quiet nuclear emission and bright lobes
+(relic radio galaxy in a massive quiescent host). Only the second component can
+express that.
+
+```{r libs}
+library(ProSpect)
+library(magicaxis)
+library(celestial)
+```
+
+```{r data}
+data('BC03lr')
+data('Dale_NormTot')
+data('Fritz')
+```
+
+## The jet spectral shape
+
+The jet model is the generic curved synchrotron spectrum of Callingham et al
+(2017):
+
+$$
+L_\nu \propto \left(\frac{\nu}{\nu_p}\right)^{\alpha_\mathrm{thin}}
+\left[1 - e^{-(\nu/\nu_p)^{\alpha_\mathrm{thick}-\alpha_\mathrm{thin}}}\right],
+$$
+
+normalised so that $L_\nu(1.4\,\mathrm{GHz}) = $ `jet_L14` exactly (in
+$L_\odot/\mathrm{Hz}$; note $1\,L_\odot/\mathrm{Hz} = 3.83\times10^{26}$ W/Hz,
+so a typical radio AGN at $10^{23}$ W/Hz has `jet_L14` $\approx 3\times10^{-4}$).
+Below the turnover $\nu_p$ the spectrum rises as $\alpha_\mathrm{thick}$
+(synchrotron self-absorption); above it, it falls as $\alpha_\mathrm{thin}$
+(optically thin emission). Setting `jet_nu_p = 0` recovers a pure power law.
+
+```{r shape, fig.cap='The jet shape family. Turnover frequency moves the peak; the thin slope tilts the high-frequency side.'}
+nu = 10^seq(6.5, 11, length.out = 400)
+magplot(nu/1e6, ProSpect:::.jet_spec(nu, L14 = 1e-3), log = 'xy', type = 'l',
+        lwd = 3, xlab = 'Frequency / MHz', ylab = 'L_nu (Lsol/Hz)',
+        ylim = c(1e-6, 3e-3), grid = TRUE)
+lines(nu/1e6, ProSpect:::.jet_spec(nu, L14 = 1e-3, nu_p = 150e6), col = 'red', lwd = 3)
+lines(nu/1e6, ProSpect:::.jet_spec(nu, L14 = 1e-3, nu_p = 1e9), col = 'blue', lwd = 3)
+lines(nu/1e6, ProSpect:::.jet_spec(nu, L14 = 1e-3, alpha_thin = -1.2),
+      col = 'darkgreen', lwd = 3, lty = 2)
+legend('bottomleft', legend = c('pure power law (nu_p = 0)',
+          'nu_p = 150 MHz', 'nu_p = 1 GHz', 'aged: alpha_thin = -1.2'),
+          col = c('black', 'red', 'blue', 'darkgreen'), lty = c(1,1,1,2), lwd = 3)
+```
+
+## Slope and turnover as an electron clock
+
+The optically thin slope and the turnover are not arbitrary shape parameters:
+they encode the **age of the relic electron population**. Electrons radiating
+synchrotron in a magnetic field $B$ lose energy at a rate
+$\dot{E} \propto B^2 E^2$, so the most energetic electrons de-energise first.
+An injected power law $N(\gamma) \propto \gamma^{-p}$ (giving
+$\alpha = -(p-1)/2$) develops a cooling break above
+
+$$
+\gamma_\mathrm{cool} \approx \frac{6\pi m_e c}{\sigma_T B^2 t},
+$$
+
+which sweeps down in energy as the population ages $t$. Above the break the
+spectrum steepens by $\Delta\alpha = -0.5$ (continuous injection) or much more
+once injection switches off entirely --- a *relic* lobe. For typical lobe fields
+of a few $\mu$G:
+
+```{r ageing, fig.cap='Synchrotron ageing: the cooling break frequency drops with time since injection stopped (B = 5 microgauss). Steep spectra and low turnovers signal old relic lobes.'}
+B_uG = 5
+B_G = B_uG * 1e-6
+t_Myr = c(1, 10, 50, 150)
+# nu_cool ~ 3.4e6 * B_G^-3 * (t_Myr)^-2 MHz-scale estimate (standard synchrotron ageing)
+nu_cool = 3.4e10 * (B_uG/5)^-3 * t_Myr^-2 # Hz
+nu = 10^seq(6.5, 11, length.out = 400)
+cols = c('black', 'blue', 'darkgreen', 'red')
+magplot(nu/1e6, ProSpect:::.jet_spec(nu, L14 = 1e-3, nu_p = 0, alpha_thin = -0.7),
+        log = 'xy', type = 'l', lwd = 3, ylim = c(1e-8, 3e-3),
+        xlab = 'Frequency / MHz', ylab = 'L_nu (Lsol/Hz)', grid = TRUE)
+for (i in seq_along(t_Myr)) {
+  # aged spectrum: steepen by 0.5 above the cooling break (smoothly)
+  aged = ProSpect:::.jet_spec(nu, L14 = 1e-3, nu_p = 0, alpha_thin = -0.7) *
+    (1 + (nu/nu_cool[i]))^-0.5
+  lines(nu/1e6, aged, col = cols[i], lwd = 3, lty = i + 1)
+}
+legend('bottomleft',
+          legend = c('fresh injection', paste(t_Myr, 'Myr since switch-off')),
+          col = c('black', cols), lty = 1:5, lwd = 3)
+```
+
+So when a fit returns `jet_alpha_thin` near $-1.2$ or steeper with a low
+`jet_nu_p`, the interpretation is an old relic lobe whose high-energy electrons
+have radiated away; a flat spectrum ($\alpha \approx 0$) with a high turnover
+signals ongoing injection --- an active core-dominated source. The Callingham
+et al (2017) medians ($\alpha_\mathrm{thin} = -0.77$,
+$\alpha_\mathrm{thick} = 0.88$, rest-frame $\nu_p \approx 440$ MHz) are the
+defaults, representing the typical bright peaked-spectrum population.
+
+## A full SED with core and lobes
+
+Generate a star-forming galaxy hosting both a dusty torus (with its FIR-locked
+core radio switched on) and extended lobes:
+
+```{r sed}
+sed = ProSpectSED(
+  massfunc = massfunc_b5,
+  speclib = BC03lr, Dale = Dale_NormTot, AGN = Fritz,
+  AGNlum = 1e11, addradio_AGN = TRUE,
+  jet_L14 = 3e-3, jet_nu_p = 440e6,
+  z = 0.1, sparse = 10, filtout = NULL, filters = NULL,
+  waveout = seq(2, 10.4, by = 0.02) #a touch past 150 MHz observed at z = 0.1
+)
+```
+
+The `Jet` output component carries the lobe spectrum on its own:
+
+```{r fullsed, fig.cap='Full SED: stars, dust, torus (purple, with its FIR-locked core radio) and the extended jet (red). The jet dominates the low-frequency radio without touching the optical or FIR.'}
+magplot(sed$FinalLum, log = 'xy', type = 'l', lwd = 3,
+        xlim = c(1e3, 3e10), ylim = c(1e-2, 1e12),
+        xlab = 'Wavelength / Ang', ylab = 'Luminosity Density (Lsol/Ang)',
+        grid = TRUE)
+lines(sed$StarsAtten, col = 'darkgreen', lwd = 2)
+lines(sed$DustEmit, col = 'brown', lwd = 2)
+lines(sed$AGN, col = 'purple', lwd = 2)
+lines(sed$Jet, col = 'red', lwd = 3)
+legend('bottomleft', legend = c('Total', 'Stars (attenuated)', 'Dust',
+          'AGN core + torus', 'Jet lobes'),
+          col = c('black', 'darkgreen', 'brown', 'purple', 'red'), lwd = 3)
+```
+
+Zoom into the radio to see the division of labour. The core term (purple)
+follows the Marvil star-forming-like shape because it is FIR-anchored --- and
+for this modest torus it is utterly negligible in the radio (the FIR lock
+suppresses it by construction). The jet (red) supplies essentially all of the
+radio, rising to low frequency and turning over near 440 MHz rest-frame:
+
+```{r radiozoom, fig.cap='The radio window in rest-frame frequency. Core radio is FIR-locked and negligible here; the free-normalisation jet supplies the radio and the turnover near 500 MHz.'}
+# convert Lsol/Ang -> Lsol/Hz and plot against frequency for readability
+to_nu = function(spec) {
+  nu = ProSpect:::.c_to_mps / (spec$wave / 1e10)
+  Lnu = spec$lum * spec$wave^2 / (ProSpect:::.c_to_mps * 1e10)
+  o = order(nu)
+  data.frame(nu = nu[o], Lnu = Lnu[o])
+}
+tot = to_nu(sed$FinalLum); jet = to_nu(sed$Jet); agn = to_nu(sed$AGN)
+magplot(tot$nu/1e6, tot$Lnu, log = 'xy', type = 'l', lwd = 3,
+        xlim = c(120, 3000), ylim = c(1e-4, 1e-2),
+        xlab = 'Rest Frequency / MHz', ylab = 'L_nu (Lsol/Hz)', grid = TRUE)
+lines(agn$nu/1e6, agn$Lnu, col = 'purple', lwd = 2)
+lines(jet$nu/1e6, jet$Lnu, col = 'red', lwd = 3)
+abline(v = 1400, lty = 2, col = 'grey50')
+abline(v = 150, lty = 2, col = 'grey50')
+text(1400, 8e-3, ' 1.4 GHz', srt = 90, adj = c(1, 0), cex = 0.8)
+text(150, 8e-3, ' 150 MHz', srt = 90, adj = c(1, 0), cex = 0.8)
+legend('bottomleft', legend = c('Total', 'AGN core + torus', 'Jet lobes'),
+       col = c('black', 'purple', 'red'), lwd = 3)
+```
+
+Note the default grid ends at $\log_{10}\lambda = 9.35$ (1.34 GHz), so LOFAR
+work requires the extended `waveout` used here --- the jet model will happily
+generate below the grid, but the photometry can only see what the grid covers.
+
+## Fitting the jet
+
+`jet_L14` (and optionally `jet_nu_p`, `jet_alpha_thin`) are ordinary
+`ProSpectSED` arguments, so they flow through `ProSpectSEDlike` and any of the
+supported optimisers. Fit `jet_L14` in log space. Radio bands enter as
+`filtout` entries like any other band --- a top-hat response is a reasonable
+approximation for a survey flux density:
+
+```{r fit}
+mk_radio_filt = function(nu_hz, frac = 0.05) {
+  w = ProSpect:::.c_to_mps / nu_hz * 1e10
+  approxfun(x = w * c(1 - frac, 1 + frac), y = c(1, 1), rule = 1)
+}
+bands = c('g_SDSS', 'r_SDSS', 'K_VISTA', 'W3_WISE', 'LOFAR150', 'VLA1400')
+filtout = lapply(bands[1:4], function(b) approxfun(getfilt(b)))
+filtout = c(filtout, list(mk_radio_filt(150e6), mk_radio_filt(1.4e9)))
+names(filtout) = bands
+
+LumD = cosdistLumDist(z = 0.1, H0 = 67.8, OmegaM = 0.308)
+mock = ProSpectSED(massfunc = massfunc_b5, speclib = BC03lr, Dale = Dale_NormTot,
+                   filtout = filtout, z = 0.1, sparse = 5, LumDist_Mpc = LumD,
+                   waveout = seq(2, 10.4, by = 0.02),
+                   jet_L14 = 3e-3, jet_nu_p = 440e6)$Photom
+set.seed(8721)
+obs = mock * 10^rnorm(length(mock), 0, 0.05)
+
+Data = list(
+  flux = data.frame(filter = bands, pivwave = 1, flux = obs, fluxerr = obs * 0.05),
+  filtout = filtout,
+  parm.names = c('tau_birth', 'jet_L14'),
+  logged = 'jet_L14',
+  speclib = BC03lr, Dale = Dale_NormTot, SFH = SFHfunc,
+  arglist = list(z = 0.1, massfunc = massfunc_b5, LumDist_Mpc = LumD,
+                 jet_nu_p = 440e6, waveout = seq(2, 10.4, by = 0.02))
+)
+fit = optim(c(tau_birth = 0.8, jet_L14 = -2), function(p)
+  ProSpectSEDlike(p, c(Data, list(fit = 'optim'))),
+  method = 'Nelder-Mead', control = list(maxit = 200))
+fit$par
+```
+
+The recovered `jet_L14` should sit near $\log_{10}(3\times10^{-3}) \approx
+-2.52$. Without the radio bands the jet normalisation is unconstrained --- it
+is invisible to optical/NIR/MIR photometry by construction --- which is the
+identifiability statement in its practical form: **the jet is a radio-excess
+component, and only radio data can see it.**
+
+## Practical guidance
+
+* Default off: `jet_L14 = 0` is a strict no-op, so existing fits are unaffected.
+* Fit `jet_L14` logged; typical priors span $10^{-6}$ to $10^{-1}$
+  ($\sim10^{21}$--$10^{25}$ W/Hz).
+* With one radio band, fit only the normalisation (fix the slopes); with three
+  or more, the turnover becomes constrainable. This mirrors the AGNfitter-rx
+  design, whose double power law is algebraically the same shape family.
+* Keep `radiocont` processing upstream: the jet is added after the FIR anchors
+  are estimated, so it never contaminates the star-formation radio calibration.
+* Interpret steep slopes and low turnovers as ageing relic lobes, not as a
+  fainter active jet --- the normalisation and the shape carry different
+  physical information.
+
+## References
+
+* Callingham et al, 2017, ApJ, 836, 174 --- generic curved model and population medians
+* Marvil, Owen & Eilek, 2015, AJ, 149, 32 --- the FIR-anchored core/SF radio mix
+* Martinez-Ramirez et al, 2024, A&A (arXiv:2405.12111) --- AGNfitter-rx
+* Sabater et al, 2019, A&A, 622, A17 --- radio-AGN demographics vs stellar mass

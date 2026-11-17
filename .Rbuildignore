@@ -7,4 +7,5 @@
 ^\.positai$
 ^\.claude$
 ^\.posit/assistant$
-^AGENTS\.md$
+^AGN-models-review\.(Rmd|pdf)$
+^agn_models_review\.bib$

@@ -17,7 +17,8 @@ ProSpectSED(SFH = SFHfunc, z = 0.1, tau_birth = 1, tau_screen = 0.3, tau_AGN = 1
   waveout = seq(2, 9.35, by = 0.01), ref, unimax = 1.38e+10, agemax = NULL,
   LumDist_Mpc = NULL, addradio_SF = FALSE, addradio_AGN = FALSE, Te_SF = 10000,
   ff_frac_SF = 0.1, ff_power_SF = -0.1, sy_power_SF = -0.8, Te_AGN = 10000,
-  ff_frac_AGN = 0.1, ff_power_AGN = -0.1, sy_power_AGN = -0.8, AGNct = 40, AGNrm = 60,
+  ff_frac_AGN = 0.1, ff_power_AGN = -0.1, sy_power_AGN = -0.8, jet_L14 = 0,
+  jet_nu_p = 0, jet_alpha_thin = -0.77, jet_alpha_thick = 0.88, AGNct = 40, AGNrm = 60,
   AGNan = 30, AGNta = 1, AGNal = 4, AGNbe = -0.5, AGNp = 1, AGNq = 1, Eb = 0, L0 = 2175.8,
   LFWHM = 470, IGMabsorb = 0, Inoue14_LAFcoef = NULL, Inoue14_DLAcoef = NULL, ...)
 
@@ -139,6 +140,18 @@ Numeric scalar; power-law slope of the free-free nebular plasma thermal radio em
 }
   \item{sy_power_AGN}{
 Numeric scalar; power-law slope of the synchrotron radio emission associated with an AGN used in \code{\link{radiocont}} (should be between -0.8 and -0.6 typically).
+}
+  \item{jet_L14}{
+Numeric scalar; extended jet (radio lobe) luminosity density at rest-frame 1.4 GHz in Lsun/Hz, passed to \code{\link{jetcont}}. This normalisation is free, i.e. NOT anchored to any FIR quantity, unlike the \code{radiocont} terms above: it represents radio excess from relic electrons ageing in the lobes, physically distinct from the FIR-locked core emission. The default 0 means no jet (strict no-op). Note 1 Lsun/Hz = 3.83e26 W/Hz, so typical radio AGN (L_1.4 ~ 1e21 to 1e25 W/Hz) have \option{jet_L14} ~ 3e-6 to 0.03. Can be fitted via \code{ProSpectSEDlike} (usually logged).
+}
+  \item{jet_nu_p}{
+Numeric scalar; rest-frame jet turnover frequency in Hz, passed to \code{\link{jetcont}}. Below it the spectrum rises as \option{jet_alpha_thick} (self-absorbed), above it falls as \option{jet_alpha_thin}. The default 0 gives a pure power law. The turnover and thin slope encode the age of the relic electron population: older lobes have steeper slopes and lower turnovers. Can be fitted (usually logged).
+}
+  \item{jet_alpha_thin}{
+Numeric scalar; optically thin jet spectral index passed to \code{\link{jetcont}}. Default -0.77 (Callingham et al 2017 median). Steeper values (down to ~ -1.2) indicate older, radiatively aged electron populations in the lobes.
+}
+  \item{jet_alpha_thick}{
+Numeric scalar; self-absorbed jet spectral index passed to \code{\link{jetcont}}. Default 0.88 (Callingham et al 2017 median); homogeneous source theory gives 2.5. Only used when \option{jet_nu_p} > 0.
 }
   \item{AGNct}{
 Numeric scalar; opening angle of torus in degrees in the AGN Fritz/SKIRTOR models.
@@ -276,6 +289,7 @@ If \option{returnall}=TRUE, then we get a list containing:
 \item{StarsUnAtten}{Two column data.frame; Wavelength in Ang (wave), Unattenuated stellar SED luminosity in Lsol / Ang (lum)}
 \item{DustEmit}{Two column data.frame; Wavelength in Ang (wave), Re-emitted stellar dust SED luminosity in Lsol / Ang (lum)}
 \item{AGN}{Two column data.frame; Wavelength in Ang (wave), Attenuated and re-emitted AGN SED luminosity in Lsol / Ang (lum)}
+\item{Jet}{Two column data.frame; Wavelength in Ang (wave), Extended jet radio luminosity in Lsol / Ang (lum). NULL when \option{jet_L14} = 0 (default).}
 \item{Stars}{List; the full output of the relevant SFH function used. See \code{\link{SFHfunc}}}
 \item{dustmass}{Numeric vector; contains dust mass for the birth cloud, screen, AGN and total in Msol (requires \option{Dale_M2L_func})}
 \item{dustlum}{Numeric vector; contains dust luminosities for the birth cloud, screen, AGN and total in Lsol (requires \option{Dale_M2L_func})}
