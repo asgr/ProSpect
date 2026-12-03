@@ -22,16 +22,17 @@ emissionLines=function(Ha_lum=NULL, Hb_lum=NULL, Hlines_lum=NULL, All_lum=NULL,
       stop("Need one of the scalings to be non-NULL!")
     }
   }
-  
-  Zweights = interp_param(Z, LKL10$Z, log=log)
+
+  #scalar interp is ~20x cheaper than interp_param here (Z and q are scalars)
+  Zweights = interp_quick(Z, LKL10$Z, log=log)
   if(is.null(q)){
     q = Z2q(Z)
   }
-  qweights = interp_param(q, LKL10$q, log=log)
-  
+  qweights = interp_quick(q, LKL10$q, log=log)
+
   wavegrid = .makewavegrid(LKL10$Mappings[[1]]$wave, veldisp=veldisp, range=range, res=res)
   wavecen = LKL10$Mappings[[1]]$wave
-  
+
   if(!is.null(LSF)){
     if(is.function(LSF)){
       vel_LSF = LSF(wavecen*(1 + z_LSF)) #to get LSF dispersion in km/s into z frame
@@ -40,29 +41,52 @@ emissionLines=function(Ha_lum=NULL, Hb_lum=NULL, Hlines_lum=NULL, All_lum=NULL,
     }else{
       vel_LSF = rep(LSF, length(wavecen))
     }
+    veldisp_line = sqrt(veldisp^2 + vel_LSF^2)
   }else{
-    vel_LSF = NULL
+    veldisp_line = rep(veldisp, length(wavecen))
   }
-  
+
+  #Blend the (up to 4) Z/q line luminosity corners before touching the wave grid,
+  #so each line is only dispersed once instead of once per corner.
+  linelums = rep(0, length(wavecen))
+  if(Zweights['wt_lo']>0 & qweights['wt_lo']>0){
+    .vec_add_cpp(linelums, LKL10$Mappings[[Zweights['ID_lo']]][,qweights['ID_lo']+3]*Zweights['wt_lo']*qweights['wt_lo'])
+  }
+  if(Zweights['wt_lo']>0 & qweights['wt_hi']>0){
+    .vec_add_cpp(linelums, LKL10$Mappings[[Zweights['ID_lo']]][,qweights['ID_hi']+3]*Zweights['wt_lo']*qweights['wt_hi'])
+  }
+  if(Zweights['wt_hi']>0 & qweights['wt_lo']>0){
+    .vec_add_cpp(linelums, LKL10$Mappings[[Zweights['ID_hi']]][,qweights['ID_lo']+3]*Zweights['wt_hi']*qweights['wt_lo'])
+  }
+  if(Zweights['wt_hi']>0 & qweights['wt_hi']>0){
+    .vec_add_cpp(linelums, LKL10$Mappings[[Zweights['ID_hi']]][,qweights['ID_hi']+3]*Zweights['wt_hi']*qweights['wt_hi'])
+  }
+
   lum = rep(0, length(wavegrid))
-  
-  if(Zweights[,'wt_lo']>0 & qweights[,'wt_lo']>0){
-    linelums=LKL10$Mappings[[Zweights[,'ID_lo']]][,qweights[,'ID_lo']+3]*Zweights[,'wt_lo']*qweights[,'wt_lo']
-    for(i in 1:dim(LKL10$Mappings[[1]])[1]){lum=lum+.emissionLine(wavecen[i], veldisp=veldisp, LSF=vel_LSF[i], linelum=linelums[i], wavegrid=wavegrid)}
+  #same operation order as .emissionLine (divide veldisp first, then multiply by
+  #wavecen): grid points sit exactly on the window edges, so an ulp change in
+  #wave_sigma flips edge membership
+  wave_sigma = wavecen*(veldisp_line/(.c_to_mps/1000))
+  #NOTE: .emissionLine truncates each line at its own default range=5 sigma even
+  #when the grid was built with a larger range, so the truncation window must
+  #use 5 here too (documented-current behaviour, kept for exact consistency)
+  wave_lo = wavecen - 5*wave_sigma
+  wave_hi = wavecen + 5*wave_sigma
+  #wavegrid is sorted, so each line's window is contiguous and findInterval
+  #beats a full-grid which() scan by a large factor. Membership is then tested
+  #with exactly the same strict comparisons as the original full-grid which():
+  #at the window edges binary search and direct comparison can disagree in the
+  #last ulp.
+  i1 = findInterval(wave_lo, wavegrid) + 1L
+  i2 = findInterval(wave_hi, wavegrid)
+  for(i in seq_along(wavecen)){
+    if(linelums[i] == 0 | i2[i] < i1[i]){next}
+    sel = i1[i]:i2[i]
+    sel = sel[wavegrid[sel] > wave_lo[i] & wavegrid[sel] < wave_hi[i]]
+    if(length(sel) == 0){next}
+    lum[sel] = lum[sel] + dnorm(wavegrid[sel], mean=wavecen[i], sd=wave_sigma[i])*linelums[i]
   }
-  if(Zweights[,'wt_lo']>0 & qweights[,'wt_hi']>0){
-    linelums=LKL10$Mappings[[Zweights[,'ID_lo']]][,qweights[,'ID_hi']+3]*Zweights[,'wt_lo']*qweights[,'wt_hi']
-    for(i in 1:dim(LKL10$Mappings[[1]])[1]){lum=lum+.emissionLine(wavecen[i], veldisp=veldisp, LSF=vel_LSF[i], linelum=linelums[i], wavegrid=wavegrid)}
-  }
-  if(Zweights[,'wt_hi']>0 & qweights[,'wt_lo']>0){
-    linelums=LKL10$Mappings[[Zweights[,'ID_hi']]][,qweights[,'ID_lo']+3]*Zweights[,'wt_hi']*qweights[,'wt_lo']
-    for(i in 1:dim(LKL10$Mappings[[1]])[1]){lum=lum+.emissionLine(wavecen[i], veldisp=veldisp, LSF=vel_LSF[i], linelum=linelums[i], wavegrid=wavegrid)}
-  }
-  if(Zweights[,'wt_hi']>0 & qweights[,'wt_hi']>0){
-    linelums=LKL10$Mappings[[Zweights[,'ID_hi']]][,qweights[,'ID_hi']+3]*Zweights[,'wt_hi']*qweights[,'wt_hi']
-    for(i in 1:dim(LKL10$Mappings[[1]])[1]){lum=lum+.emissionLine(wavecen[i], veldisp=veldisp, LSF=vel_LSF[i], linelum=linelums[i], wavegrid=wavegrid)}
-  }
-  
+
   if(!is.null(SFR)){
     Ha_lum=SFR2Lum(SFR, lumscale=lumscale)
     lum=lum*Ha_lum
@@ -91,7 +115,7 @@ SFR2Lum=function(SFR=1, lumscale=21612724){
   if(!is.null(LSF)){
     veldisp = sqrt(veldisp^2 + LSF^2) #add in quad
   }
-  
+
   veldisp = veldisp/(.c_to_mps/1000)
   wave_sigma = wavecen*veldisp
   if(is.null(wavegrid)){

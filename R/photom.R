@@ -258,6 +258,51 @@ addspec=function(wave1, flux1, wave2, flux2, extrap='constant', waveout=NULL){
 
 #Lower level functions:
 
+#Per-filter cache of the normalised photon-counting weights. The weights only
+#depend on (wave grid, filter), both fixed across likelihood evaluations in
+#fitting mode, so each band collapses to a single weighted dot product. The
+#entry lives in the filter's own closure environment (see below), so it is
+#garbage collected with the filter and needs no global registry.
+
+#Stamp a cache entry directly onto an approxfun filter's closure environment on
+#first use (approxfun builds a fresh env per filter, so entries are never shared
+#between filters). Storing the entry in the filter's own env keeps it alive
+#exactly as long as the filter, so no global cache bookkeeping is needed and
+#lookup is a single `$`. The entry records the curve knots and options it was
+#built from; any in-place mutation of those triggers a recompute. Non-approxfun
+#functions have no x/y knots and bypass the cache entirely.
+.bandpass_cached_entry = function(wave, filter){
+  e = environment(filter)
+  if(is.null(e) || !exists('x', envir = e, inherits = FALSE) ||
+     !exists('y', envir = e, inherits = FALSE)){
+    return(NULL)
+  }
+  if(!is.numeric(e$x) || !is.numeric(e$y)){return(NULL)}
+  entry = e$.bandpass_entry
+  if(is.null(entry) || !identical(entry$wave, wave) ||
+     !identical(entry$x, e$x) || !identical(entry$y, e$y) ||
+     !identical(entry$f, e$f) || !identical(entry$ties, e$ties)){
+    entry = list(wave = wave, x = e$x, y = e$y,
+                 f = if(exists('f', envir = e, inherits = FALSE)) e$f else NULL,
+                 ties = if(exists('ties', envir = e, inherits = FALSE)) e$ties else NULL,
+                 weights = .bandpass_weights(wave, filter))
+    e$.bandpass_entry = entry
+  }
+  return(entry)
+}
+
+#Precompute the normalised photon-counting weights for a wave grid and filter.
+#This is exactly the wave-dependent part of bandpass(flux_in='freq',
+#flux_out='freq', detect_type='photon'); sum(.bandpass_weights(wave, filter)*flux)
+#reproduces bandpass() to machine precision.
+.bandpass_weights = function(wave, filter){
+  response = filter(wave)
+  response[is.na(response)] = 0
+  freq_diff = abs(.qdiff(1/wave))
+  rw = response * wave * freq_diff
+  return(rw/sum(rw, na.rm = TRUE))
+}
+
 bandpass=function(wave, flux, filter, flux_in='freq', flux_out='freq', detect_type='photon'){
   # flux must be flux_nu, i.e. erg/s / cm^2 / Hz, not erg/s / cm^2 / Ang!
   if(!is.vector(wave)){
@@ -265,6 +310,18 @@ bandpass=function(wave, flux, filter, flux_in='freq', flux_out='freq', detect_ty
       flux=wave[,2]
       wave=wave[,1]
     }
+  }
+  if(flux_in=='freq' & flux_out=='freq' & detect_type=='photon'){
+    #fast path: reuse normalised weights when the wave grid is unchanged
+    if(is.function(filter)){
+      entry = .bandpass_cached_entry(wave, filter)
+      if(!is.null(entry)){
+        return(sum(entry$weights * flux, na.rm = TRUE))
+      }
+    }else{
+      filter = approxfun(x = filter[, 1], y = abs(filter[, 2]))
+    }
+    return(sum(.bandpass_weights(wave, filter) * flux, na.rm = TRUE))
   }
   if(!is.function(filter)){
     filter = approxfun(x = filter[, 1], y = abs(filter[, 2]))

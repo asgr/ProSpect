@@ -63,10 +63,10 @@ Numeric scalar; alpha slope of the AGN torus dust. Lower values mean hotter dust
 Numeric scalar; AGN bolometric luminosity in erg/s for both the Fritz and SKIRTOR.
 }
   \item{sparse}{
-Numeric scalar; amount of sparse sampling of the spectra to make.
+Numeric scalar; amount of sparse sampling of the spectra to make. For fitting, \code{speclib_sparse(speclib, sparse=s)} can be pre-computed once and passed in via \option{speclib} with \option{sparse}=1 for identical output without the per-call sparsening cost (see \code{\link{speclib_sparse}}).
 }
   \item{speclib}{
-Object; optional. Pass in the spectral library directly. Must be one of \code{\link[ProSpectData:BC03lr]{BC03lr}}, \code{\link[ProSpectData:BC03hr]{BC03hr}}, \code{\link[ProSpectData:EMILES]{EMILES}} or \code{\link[ProSpectData:BPASS]{BPASS}}. Default of NULL will load the \code{\link[ProSpectData:BC03lr]{BC03lr}} library, but faster to pass it in if being used for e.g. fitting.
+Object; optional. Pass in the spectral library directly. Must be one of \code{\link[ProSpectData:BC03lr]{BC03lr}}, \code{\link[ProSpectData:BC03hr]{BC03hr}}, \code{\link[ProSpectData:EMILES]{EMILES}} or \code{\link[ProSpectData:BPASS]{BPASS}}. Default of NULL will load the \code{\link[ProSpectData:BC03lr]{BC03lr}} library, but faster to pass it in if being used for e.g. fitting. Can also be a pre-sparsened library from \code{\link{speclib_sparse}} (use with \option{sparse}=1).
 }
   \item{Dale}{
 Object or scalar logical; optional. Pass in the Dale dust library \code{\link[ProSpectData:Dale_NormTot]{Dale_NormTot}} directly (otherwise will run, but not work correctly). Default of NULL will load the \code{\link[ProSpectData:Dale_NormTot]{Dale_NormTot}} library, but faster to pass it in if being used for e.g. fitting. If FALSE it will not re-emit the attenuated light in the MIR/FIR using Dale templates. This might be desired if the range of interest is purely the UV-NIR and you want faster generation/fitting (since the re-emitted dust will not be notable until at least the MIR).

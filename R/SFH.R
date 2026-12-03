@@ -1,3 +1,42 @@
+#Pre-sparsify a spectral library once, outside the fitting loop. SFHfunc/SFHburst
+#subset every Zspec matrix on every call when sparse > 1; passing the output of
+#this function with sparse = 1 skips those per-call copies entirely. Photometry
+#is bit-identical to running the full library with the same sparse value.
+speclib_sparse = function(speclib = NULL, stellpop = 'BC03lr', sparse = 5){
+  if(is.null(speclib)){
+    if(stellpop == 'BC03lr'){
+      BC03lr = NULL
+      data('BC03lr', envir = environment())
+      speclib = BC03lr
+    }else if(stellpop == 'BC03hr'){
+      BC03hr = NULL
+      data('BC03hr', envir = environment())
+      speclib = BC03hr
+    }else if(stellpop == 'EMILES'){
+      EMILES = NULL
+      data('EMILES', envir = environment())
+      speclib = EMILES
+    }else if(stellpop == 'BPASS'){
+      BPASS = NULL
+      data('BPASS', envir = environment())
+      speclib = BPASS
+    }else{
+      stop('Need speclib or stellpop!')
+    }
+  }
+  if(length(sparse) != 1 || sparse < 1 || sparse %% 1 != 0){
+    stop('sparse must be a positive integer scalar!')
+  }
+  if(sparse == 1){
+    return(speclib)
+  }
+  #same grid construction as SFHfunc/SFHburst
+  sel = seq(1, dim(speclib$Zspec[[1]])[2], by = sparse)
+  speclib$Zspec = lapply(speclib$Zspec, function(m){m[, sel, drop = FALSE]})
+  speclib$Wave = speclib$Wave[sel]
+  return(speclib)
+}
+
 SFHfunc = function(massfunc = massfunc_b5,
                    forcemass = FALSE,
                    agescale = 1,

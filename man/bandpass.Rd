@@ -55,6 +55,8 @@ F_eff=Int(R_l.F_l.dl)/Int(R_l.dl)
 
 Note the \eqn{F(\lambda) \lambda d\lambda}{F_l.l.dl} parts can be directly replaced by \eqn{F(\nu) \lambda d\nu}{F_n.l.dn}.
 
+For the default options (\option{flux_in}='freq', \option{flux_out}='freq', \option{detect_type}='photon') with an \code{\link{approxfun}} filter, the normalised integration weights depend only on the wavelength grid and the filter curve, so they are cached and reused when both are unchanged. This makes repeated evaluation on a fixed grid (e.g. inside a fitting loop) much faster, with identical output. Any change to the grid or filter recomputes the weights automatically.
+
 }
 \value{
 Returns the mean weighted flux across the filter.

@@ -48,7 +48,7 @@ Numeric scalar; the redshift the LSF is effectively provided at. This is because
 Numeric scalar; luminosity scaling to use in \code{\link{SFR2Lum}}. Unless you know what you are doing, leave at the default.
 }
   \item{log}{
-Logical; determines if the interpolation is done in log space when using \code{\link{interp_param}}.
+Logical; determines if the interpolation is done in log space when using \code{\link{interp_quick}}.
 }
   \item{range}{
 Numeric scalar; how many sigma either side of the line should the velocity dispersion spread flux be evaluated (starts to become inaccurate if lower than 5).
@@ -62,6 +62,10 @@ List; LKL template to use. If \option{LKL10}=NULL then the appropriate template 
 }
 \details{
 Can be used by users directly (perhaps to generate your own line features to add onto a target spectrum), or more generally.
+
+The Z/q template weights are blended before the lines are dispersed onto the wavelength grid, and each line only touches its own +/- window of the (sorted) grid, so evaluation cost scales with the number of lines rather than lines times grid points.
+
+Note that regardless of \option{range} (which sets the extent of the evaluation grid), each line profile is truncated at 5 sigma, matching the long-standing behaviour of the internal line generator.
 }
 \value{
 Data.frame with two columns:
@@ -73,7 +77,7 @@ Data.frame with two columns:
 Aaron Robotham
 }
 \seealso{
-\code{\link{LKL10}}, \code{\link{SFR2Lum}}, \code{\link{Z2q}}, \code{\link{interp_param}}
+\code{\link{LKL10}}, \code{\link{SFR2Lum}}, \code{\link{Z2q}}, \code{\link{interp_quick}}
 }
 \references{
 Levesque, Kewley & Larson, 2010, AJ, 139, 712

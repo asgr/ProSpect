@@ -82,6 +82,19 @@
 
 .ps_cache = new.env(parent = emptyenv())
 
+# Plain-R reference for the photon-counting bandpass integral, written from the
+# definition rather than the package code, so bandpass() fast paths are checked
+# against the maths and not against themselves.
+.ps_bandpass_ref = function(wave, flux, filter) {
+  response = filter(wave)
+  response[is.na(response)] = 0
+  freq = 1 / wave
+  dfreq = abs(c(0, diff(freq)))
+  num = sum(response * wave * flux * dfreq, na.rm = TRUE)
+  den = sum(response * wave * dfreq, na.rm = TRUE)
+  num / den
+}
+
 # Integrate a wave/lum data frame with the same left-rectangle rule the package
 # uses internally (.qdiff), so energy-budget tests compare like with like.
 .ps_integral = function(spec) {

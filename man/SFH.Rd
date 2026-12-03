@@ -4,6 +4,7 @@
 \alias{SFHfunc}
 \alias{SM}
 \alias{SMstarfunc}
+\alias{speclib_sparse}
 %- Also NEED an '\alias' for EACH other topic documented here.
 \title{
 Generate SED from SFH
@@ -36,6 +37,8 @@ SFHburst(burstmass = 1e8, burstage = 0, stellpop = 'BC03lr', speclib = NULL,
  disp_stars = FALSE, LSF = NULL, z = 0.1, H0 = 67.8, OmegaM = 0.308, OmegaL = 1 - OmegaM,
  ref, outtype = 'mag', sparse = 5, unimax=  13.8e9, agemax = NULL, LumDist_Mpc = NULL,
  Eb = 0, L0 = 2175.8, LFWHM = 470, ...)
+
+speclib_sparse(speclib = NULL, stellpop = 'BC03lr', sparse = 5)
 }
 %- maybe also 'usage' for other objects documented here.
 \arguments{
@@ -145,7 +148,7 @@ Numeric scalar; maximum allowed age in years of any stellar population relative 
 Character scalar; specifies the type of photometry computed, must be one of 'mag' / 'magAB' (for AB magnitudes, the default), 'Jansky' / 'Jy' (for Jansky fluxes) or 'CGS' (for CGS fluxes), or NULL (\option{out} item is then NULL). See \code{\link{magABcalc}} for details.
 }
   \item{sparse}{
-Numeric scalar; amount of sparse sampling of the spectra to make. Higher values mean coarser spectra is processed, which means less accurate photometry, but faster processing. Generally done when computing higher resolution libraries for AB mags.
+Numeric scalar; amount of sparse sampling of the spectra to make. Higher values mean coarser spectra is processed, which means less accurate photometry, but faster processing. Generally done when computing higher resolution libraries for AB mags. For repeated evaluation (e.g. fitting), the per-call cost of sparsening can be avoided by pre-computing \code{speclib_sparse(speclib, sparse=s)} once and passing that in with \option{sparse}=1 (photometry is identical).
 }
   \item{intSFR}{
 Boolean scalar; should the \option{massfunc} be intergrated between ages? This might be necessary if the SFH is quite bursty (FWHM of burst < 250 Myrs), but it is more expensive to compute (a few 10s\% typically) and not required if the SFH is quite smooth.
@@ -203,6 +206,8 @@ The defaults should be reasonable in the regime they are used over, where birth 
 \code{SMstarfunc} produces both the stellar mass formed and the stellar mass remaining for the different time phases provided in the arguments. Finally it produces the total stellar mass formed, and the total stellar mass remaining (not formed- this is the last element listed).
 
 \code{SMburst} is a more limited function that just computes the mass remaining from a true instantaneous burst. This is rarely (ever) how ProSpect is used in fitting mode, so most users will not want to use this function to compute stellar masses from ProSpect outputs.
+
+\code{speclib_sparse} returns a copy of the spectral library with every \option{Zspec} matrix and the \option{Wave} vector subset onto the same wavelength grid that \code{SFHfunc}/\code{SFHburst} construct internally for the given \option{sparse} (ages, age weights and the Z grid are untouched). Passing the result to \code{SFHfunc}/\code{SFHburst}/\code{\link{ProSpectSED}} with \option{sparse}=1 gives bit-identical photometry while skipping the per-call matrix copies, which is a useful saving inside fitting loops (larger for higher resolution libraries).
 }
 \author{
 Aaron Robotham
