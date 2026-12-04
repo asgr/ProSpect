@@ -29,7 +29,7 @@ Numeric scalar; the jet luminosity density at rest-frame 1.4 GHz in Lsol/Hz. Thi
 Numeric scalar; rest-frame turnover frequency in Hz. Below \option{nu_p} the spectrum rises as \option{alpha_thick}, above it falls as \option{alpha_thin}. The default 0 gives a pure power law with no turnover. Must be finite and non-negative.
 }
   \item{alpha_thin}{
-Numeric scalar; optically thin (high-frequency) spectral index, F_nu proportional to nu^\option{alpha_thin}. Default -0.77 is the Callingham et al (2017) fitted median; typical range -1.2 to -0.3.
+Numeric scalar; optically thin (high-frequency) spectral index, \eqn{F_\nu \propto \nu^{\alpha_{thin}}}{F_nu proportional to nu^alpha_thin}. Default -0.77 is the Callingham et al (2017) fitted median; typical range -1.2 to -0.3.
 }
   \item{alpha_thick}{
 Numeric scalar; self-absorbed (low-frequency) spectral index. Default 0.88 is the Callingham et al (2017) fitted median; the textbook homogeneous-source value is 2.5. Must exceed \option{alpha_thin}. Only used when \option{nu_p} > 0.
@@ -62,13 +62,17 @@ Numeric scalar; optional pre-computed luminosity distance in Mpc, bypassing the 
 \details{
 The shape is the generic curved model of Callingham et al (2017),
 
-S_nu proportional to (nu/nu_p)^alpha_thin * [1 - exp(-(nu/nu_p)^(alpha_thick - alpha_thin))],
+\deqn{
+S_\nu \propto \left(\frac{\nu}{\nu_p}\right)^{\alpha_{thin}} \left[1 - \exp\left(-\left(\frac{\nu}{\nu_p}\right)^{\alpha_{thick} - \alpha_{thin}}\right)\right]
+}{
+S_nu proportional to (nu/nu_p)^alpha_thin * [1 - exp(-(nu/nu_p)^(alpha_thick - alpha_thin))]
+}
 
 normalised so the luminosity density at rest-frame 1.4 GHz is exactly \option{L14}. It reduces to homogeneous self-absorbed synchrotron when \option{alpha_thick} = 2.5, to a flat core when \option{alpha_thin} = 0 with the turnover below the band, and to a single power law when \option{nu_p} = 0.
 
 Unlike \code{\link{radiocont}}, nothing here is calibrated against the FIR: \option{L14} is an independent parameter, which is precisely what makes radio excess (a jet) identifiable against the FIR-anchored star-forming radio. The natural fitting parameterisation is log10(\option{L14}), or the offset of \option{L14} relative to the SF radio prediction, i.e. a q_IR excess.
 
-Unit conventions follow the rest of the package. At \option{z} > 0 the input and output are observed-frame flux densities (Jy for 'freq'), with F_nu = L_nu(rest) * (1+z) / (4 pi D_L^2). At \option{z} = 0 the function works in luminosity space: input and output are luminosity densities in Lsol/Hz (the per-Hz analogue of the Lsol/Ang luminosity spectra \code{\link{ProSpectSED}} emits), suitable for adding to a rest-frame luminosity spectrum before photometry.
+Unit conventions follow the rest of the package. At \option{z} > 0 the input and output are observed-frame flux densities (Jy for 'freq'), with \eqn{F_\nu = L_\nu(\mathrm{rest}) (1+z) / (4 \pi D_L^2)}{F_nu = L_nu(rest) * (1+z) / (4 pi D_L^2)}. At \option{z} = 0 the function works in luminosity space: input and output are luminosity densities in Lsol/Hz (the per-Hz analogue of the Lsol/Ang luminosity spectra \code{\link{ProSpectSED}} emits), suitable for adding to a rest-frame luminosity spectrum before photometry.
 
 The jet is added over wavelengths beyond 1e6 Ang only, using \code{\link{addspec}} with zero extrapolation, so the optical and dust far-infrared are untouched and the FIR anchor used by \code{\link{radiocont}} is unaffected. Order of operations matters when combining the two: run \code{radiocont} first (it must see the un-jetted spectrum to estimate the FIR), then \code{jetcont}.
 
