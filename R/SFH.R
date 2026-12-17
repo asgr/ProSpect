@@ -1241,7 +1241,7 @@ SFHburst = function(burstmass = 1e8,
   # so that we can safely use this speed up. If not we default
   # to the original implementation ( by assuming all false)
   if (
-    length(massfunc_args > 0) ||
+    length(massfunc_args) > 0 ||
       !is.function(massfunc) ||
       !identical(body(massfunc), body(stats::approxfun(1:2, 1:2)))
   ) {
