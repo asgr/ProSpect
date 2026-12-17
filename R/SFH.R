@@ -234,7 +234,7 @@ SFHfunc = function(massfunc = massfunc_b5,
         massvec[i] = tempint
       }
     }
-    if (sum(massvec, na.rm = TRUE) == 0) {
+    if (sum(massvec, na.rm = TRUE) == 0 & !all(zerobin)) {
       #pracma integral seems to work for very bursty star formation where integrate fails
       massvec = rep(0, length(agevec))
       for (i in 1:length(agevec)) {
@@ -708,7 +708,7 @@ SMstarfunc = function(massfunc = massfunc_b5,
         massvec[i] = tempint
       }
     }
-    if (sum(massvec, na.rm = TRUE) == 0) {
+    if (sum(massvec, na.rm = TRUE) == 0 & !all(zerobin)) {
       #pracma integral seems to work for very bursty star formation where integrate fails
       massvec = rep(0, length(agevec))
       for (i in 1:length(agevec)) {
