@@ -190,8 +190,8 @@ SFHfunc = function(massfunc = massfunc_b5,
     ))
     Zlist = interp_param(Zvec, speclib$Z, log = TRUE) #log-space interpolation works best for Age and Z
     Zwmat = matrix(0, length(speclib$Age), length(speclib$Z))
-    Zwmat[cbind(1:length(speclib$Age), Zlist[, 'ID_hi'])] = Zlist[, 'wt_hi']
-    Zwmat[cbind(1:length(speclib$Age), Zlist[, 'ID_lo'])] = Zlist[, 'wt_lo']
+    Zwmat[cbind(seq_along(speclib$Age), Zlist[, 'ID_hi'])] = Zlist[, 'wt_hi']
+    Zwmat[cbind(seq_along(speclib$Age), Zlist[, 'ID_lo'])] = Zlist[, 'wt_lo']
     Zuse = which(.colSums(Zwmat, dim(Zwmat)[1], dim(Zwmat)[2]) > 0)
     Zdoweight = TRUE
   } else{
@@ -217,7 +217,7 @@ SFHfunc = function(massfunc = massfunc_b5,
   if (intSFR) {
     massvec = rep(0, length(agevec))
     zerobin = .zero_bins(massfunc, speclib$AgeBins * agescale, massfunc_args)
-    for (i in 1:length(agevec)) {
+    for (i in seq_along(agevec)) {
       if (zerobin[i]) next # skips if bin is zero
       tempint = try(do.call('integrate', c(
         list(
@@ -237,7 +237,7 @@ SFHfunc = function(massfunc = massfunc_b5,
     if (sum(massvec, na.rm = TRUE) == 0 & !all(zerobin)) {
       #pracma integral seems to work for very bursty star formation where integrate fails
       massvec = rep(0, length(agevec))
-      for (i in 1:length(agevec)) {
+      for (i in seq_along(agevec)) {
         tempint = try(do.call('integral', c(
           list(
             f = massfunc,
@@ -678,8 +678,8 @@ SMstarfunc = function(massfunc = massfunc_b5,
     ))
     Zlist = interp_param(Zvec, speclib$Z, log = TRUE)
     Zwmat = matrix(0, length(speclib$Age), length(speclib$Z))
-    Zwmat[cbind(1:length(speclib$Age), Zlist[, 'ID_hi'])] = Zlist[, 'wt_hi']
-    Zwmat[cbind(1:length(speclib$Age), Zlist[, 'ID_lo'])] = Zlist[, 'wt_lo']
+    Zwmat[cbind(seq_along(speclib$Age), Zlist[, 'ID_hi'])] = Zlist[, 'wt_hi']
+    Zwmat[cbind(seq_along(speclib$Age), Zlist[, 'ID_lo'])] = Zlist[, 'wt_lo']
     Zuse = which(.colSums(Zwmat, dim(Zwmat)[1], dim(Zwmat)[2]) > 0)
     Zdoweight = TRUE
   } else{
@@ -691,7 +691,7 @@ SMstarfunc = function(massfunc = massfunc_b5,
   if (intSFR) {
     massvec = rep(0, length(agevec))
     zerobin = .zero_bins(massfunc, speclib$AgeBins*agescale, massfunc_args)
-    for (i in 1:length(agevec)) {
+    for (i in seq_along(agevec)) {
       if (zerobin[i]) next # skips if bin is zero
       tempint = try(do.call('integrate', c(
         list(
@@ -711,7 +711,7 @@ SMstarfunc = function(massfunc = massfunc_b5,
     if (sum(massvec, na.rm = TRUE) == 0 & !all(zerobin)) {
       #pracma integral seems to work for very bursty star formation where integrate fails
       massvec = rep(0, length(agevec))
-      for (i in 1:length(agevec)) {
+      for (i in seq_along(agevec)) {
         tempint = try(do.call('integral', c(
           list(
             f = massfunc,
