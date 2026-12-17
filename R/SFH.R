@@ -1228,3 +1228,32 @@ SFHburst = function(burstmass = 1e8,
     )
   )
 }
+
+.zero_bins = function(massfunc, bins, massfunc_args = list()) {
+  nbin = length(bins) - 1
+  none_case = rep(FALSE, nbin)
+
+  # checking massfunc is an approxfunc with appropriate data
+  # so that we can safely use this speed up. If not we default
+  # to the original implementation ( by assuming all false)
+  if (
+    length(massfunc_args > 0) ||
+      !is.function(massfunc) ||
+      !identical(body(massfunc), body(stats::approxfun(1:2, 1:2)))
+  ) {
+    return(none_case)
+  }
+
+  # Getting the values of x and y from the given massfunc
+  env = environment(massfunc)
+  x = get0('x', envir = env, inherits = FALSE)
+  y = get0('y', envir = env, inherits = FALSE)
+
+  edge = massfunc(bins)
+  edge_zero = !is.na(edge) & edge == 0
+  xnz = sort(x[is.na(y) | y !=0])
+  lo = pmin(bins[-length(bins)], bins[-1])
+  hi = pmax(bins[-length(bins)], bins[-1])
+  inside = findInterval(hi, xnz, left.open = TRUE) - findInterval(lo, xnz)
+  edge_zero[-length(bins)] & edge_zero[-1] & inside == 0
+}
