@@ -216,7 +216,9 @@ SFHfunc = function(massfunc = massfunc_b5,
 
   if (intSFR) {
     massvec = rep(0, length(agevec))
+    zerobin = .zero_bins(massfunc, speclib$AgeBins * agescale, massfunc_args)
     for (i in 1:length(agevec)) {
+      if (zerobin[i]) next # skips if bin is zero
       tempint = try(do.call('integrate', c(
         list(
           f = massfunc,
@@ -688,7 +690,9 @@ SMstarfunc = function(massfunc = massfunc_b5,
 
   if (intSFR) {
     massvec = rep(0, length(agevec))
+    zerobin = .zero_bins(massfunc, speclib$AgeBins*agescale, massfunc_args)
     for (i in 1:length(agevec)) {
+      if (zerobin[i]) next # skips if bin is zero
       tempint = try(do.call('integrate', c(
         list(
           f = massfunc,
