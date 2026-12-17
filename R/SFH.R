@@ -207,7 +207,7 @@ SFHfunc = function(massfunc = massfunc_b5,
       Zspec[[i]] = Zspec[[i]][, sparse]
     }
     wave_lum = wave_lum[sparse]
-  }else if(sparse == 1 & tau_birth != 0){
+  }else if(sparse == 1 && tau_birth != 0){
      # don't need now int theory
      # for (i in Zuse) {
      #   Zspec[[i]] = Zspec[[i]]*1.0 #this is to trigger a copy
@@ -234,7 +234,7 @@ SFHfunc = function(massfunc = massfunc_b5,
         massvec[i] = tempint
       }
     }
-    if (sum(massvec, na.rm = TRUE) == 0 & !all(zerobin)) {
+    if (sum(massvec, na.rm = TRUE) == 0 && !all(zerobin)) {
       #pracma integral seems to work for very bursty star formation where integrate fails
       massvec = rep(0, length(agevec))
       for (i in seq_along(agevec)) {
@@ -358,7 +358,7 @@ SFHfunc = function(massfunc = massfunc_b5,
     if(!is.null(LSF)){
       if(is.function(LSF)){
         vel_LSF = LSF(wave_lum*(1 + z)) #to get LSF dispersion in km/s into z in the oberved frame
-      }else if(is.matrix(LSF) | is.data.frame(LSF)){
+      }else if(is.matrix(LSF) || is.data.frame(LSF)){
         vel_LSF = approx(x=log10(LSF[,1]), y=LSF[,2], xout=log10(wave_lum*(1 + z)), rule=2)$y
       }else if(length(LSF == 1)){
         vel_LSF = rep(LSF, length(wave_lum))
@@ -376,7 +376,7 @@ SFHfunc = function(massfunc = massfunc_b5,
 
   if (emission) {
     if (emission_scale == 'FUV') {
-      if (length(Ly_limit) == 1 | all(escape_frac == escape_frac[1])) {
+      if (length(Ly_limit) == 1 || all(escape_frac == escape_frac[1])) {
         sel = which(wave_lum < Ly_limit[1])
         All_lum = (1 - escape_frac) * sum(.qdiff(wave_lum[sel]) * lum_unatten[sel])
       } else{
@@ -478,7 +478,7 @@ SFHfunc = function(massfunc = massfunc_b5,
 
   lumtot_atten = lumtot_unatten - sum(.qdiff(wave_lum) * lum)
 
-  if (z < 0 | is.null(filters)) {
+  if (z < 0 || is.null(filters)) {
     out = NULL
     flux = NULL
   } else{
@@ -562,7 +562,7 @@ SFHfunc = function(massfunc = massfunc_b5,
     Zvec = Zvec[sel]
   }
 
-  if (SMstar & requireNamespace("ParmOff", quietly = TRUE)) {
+  if (SMstar && requireNamespace("ParmOff", quietly = TRUE)) {
     SMstar = ParmOff::ParmOff(.func = SMstarfunc, #the function we want to run
                               .args = dots, #the superset of potential matching parameters
                               massfunc = massfunc,
@@ -708,7 +708,7 @@ SMstarfunc = function(massfunc = massfunc_b5,
         massvec[i] = tempint
       }
     }
-    if (sum(massvec, na.rm = TRUE) == 0 & !all(zerobin)) {
+    if (sum(massvec, na.rm = TRUE) == 0 && !all(zerobin)) {
       #pracma integral seems to work for very bursty star formation where integrate fails
       massvec = rep(0, length(agevec))
       for (i in seq_along(agevec)) {
@@ -744,7 +744,7 @@ SMstarfunc = function(massfunc = massfunc_b5,
     }
   }
 
-  if (!is.null(agemax) & intSFR==FALSE) {
+  if (!is.null(agemax) && intSFR==FALSE) {
     massvec[speclib$Age > agemax] = 0
   }
 
@@ -928,7 +928,7 @@ SFHburst = function(burstmass = 1e8,
   }
 
   if (!is.null(filters)) {
-    if (filters[1] == 'all' | filters[1] == 'GAMA') {
+    if (filters[1] == 'all' || filters[1] == 'GAMA') {
       filters = c(
         'FUV_GALEX',
         'NUV_GALEX',
@@ -994,7 +994,7 @@ SFHburst = function(burstmass = 1e8,
   lum = lum_unatten
   lumtot_unatten = sum(.qdiff(wave_lum) * lum)
 
-  if (tau_birth != 0 & burstage <= 1e7) {
+  if (tau_birth != 0 && burstage <= 1e7) {
     lum = lum * CF_birth(wave_lum, tau = tau_birth, pow = pow_birth)
     lumtot_birth = lumtot_unatten - sum(.qdiff(wave_lum) * lum)
   } else{
@@ -1013,7 +1013,7 @@ SFHburst = function(burstmass = 1e8,
     if(!is.null(LSF)){
       if(is.function(LSF)){
         vel_LSF = LSF(wave_lum*(1 + z)) #to get LSF dispersion in km/s into z in the oberved frame
-      }else if(is.matrix(LSF) | is.data.frame(LSF)){
+      }else if(is.matrix(LSF) || is.data.frame(LSF)){
         vel_LSF = approx(x=log10(LSF[,1]), y=LSF[,2], xout=log10(wave_lum*(1 + z)), rule=2)$y
       }else if(is.numeric(LSF) && length(LSF) == 1){
         vel_LSF = rep(LSF, length(wave_lum))
@@ -1029,7 +1029,7 @@ SFHburst = function(burstmass = 1e8,
     lum = .disp_stars_cpp(wave_lum_log, lum_log, z_disp, grid, weights, res)
   }
 
-  if (emission & burstage < 1e7) {
+  if (emission && burstage < 1e7) {
     if (emission_scale == 'FUV') {
       if (length(Ly_limit) == 1 | all(escape_frac == escape_frac[1])) {
         sel = which(wave_lum < Ly_limit[1])
@@ -1122,7 +1122,7 @@ SFHburst = function(burstmass = 1e8,
     SFRburst = 0
   }
 
-  if (z < 0 | is.null(filters)) {
+  if (z < 0 || is.null(filters)) {
     return(
       list(
         wave_lum = wave_lum,
