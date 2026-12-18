@@ -1031,7 +1031,7 @@ SFHburst = function(burstmass = 1e8,
 
   if (emission && burstage < 1e7) {
     if (emission_scale == 'FUV') {
-      if (length(Ly_limit) == 1 | all(escape_frac == escape_frac[1])) {
+      if (length(Ly_limit) == 1 || all(escape_frac == escape_frac[1])) {
         sel = which(wave_lum < Ly_limit[1])
         All_lum = (1 - escape_frac) * sum(.qdiff(wave_lum[sel]) * lum_unatten[sel])
       } else{
