@@ -190,8 +190,8 @@ SFHfunc = function(massfunc = massfunc_b5,
     ))
     Zlist = interp_param(Zvec, speclib$Z, log = TRUE) #log-space interpolation works best for Age and Z
     Zwmat = matrix(0, length(speclib$Age), length(speclib$Z))
-    Zwmat[cbind(1:length(speclib$Age), Zlist[, 'ID_hi'])] = Zlist[, 'wt_hi']
-    Zwmat[cbind(1:length(speclib$Age), Zlist[, 'ID_lo'])] = Zlist[, 'wt_lo']
+    Zwmat[cbind(seq_along(speclib$Age), Zlist[, 'ID_hi'])] = Zlist[, 'wt_hi']
+    Zwmat[cbind(seq_along(speclib$Age), Zlist[, 'ID_lo'])] = Zlist[, 'wt_lo']
     Zuse = which(.colSums(Zwmat, dim(Zwmat)[1], dim(Zwmat)[2]) > 0)
     Zdoweight = TRUE
   } else{
@@ -207,7 +207,7 @@ SFHfunc = function(massfunc = massfunc_b5,
       Zspec[[i]] = Zspec[[i]][, sparse]
     }
     wave_lum = wave_lum[sparse]
-  }else if(sparse == 1 & tau_birth != 0){
+  }else if(sparse == 1 && tau_birth != 0){
      # don't need now int theory
      # for (i in Zuse) {
      #   Zspec[[i]] = Zspec[[i]]*1.0 #this is to trigger a copy
@@ -216,7 +216,9 @@ SFHfunc = function(massfunc = massfunc_b5,
 
   if (intSFR) {
     massvec = rep(0, length(agevec))
-    for (i in 1:length(agevec)) {
+    zerobin = .zero_bins(massfunc, speclib$AgeBins * agescale, massfunc_args)
+    for (i in seq_along(agevec)) {
+      if (zerobin[i]) next # skips if bin is zero
       tempint = try(do.call('integrate', c(
         list(
           f = massfunc,
@@ -232,10 +234,10 @@ SFHfunc = function(massfunc = massfunc_b5,
         massvec[i] = tempint
       }
     }
-    if (sum(massvec, na.rm = TRUE) == 0) {
+    if (sum(massvec, na.rm = TRUE) == 0 && !all(zerobin)) {
       #pracma integral seems to work for very bursty star formation where integrate fails
       massvec = rep(0, length(agevec))
-      for (i in 1:length(agevec)) {
+      for (i in seq_along(agevec)) {
         tempint = try(do.call('integral', c(
           list(
             f = massfunc,
@@ -356,7 +358,7 @@ SFHfunc = function(massfunc = massfunc_b5,
     if(!is.null(LSF)){
       if(is.function(LSF)){
         vel_LSF = LSF(wave_lum*(1 + z)) #to get LSF dispersion in km/s into z in the oberved frame
-      }else if(is.matrix(LSF) | is.data.frame(LSF)){
+      }else if(is.matrix(LSF) || is.data.frame(LSF)){
         vel_LSF = approx(x=log10(LSF[,1]), y=LSF[,2], xout=log10(wave_lum*(1 + z)), rule=2)$y
       }else if(is.numeric(LSF) && length(LSF) == 1){
         vel_LSF = rep(LSF, length(wave_lum))
@@ -374,7 +376,7 @@ SFHfunc = function(massfunc = massfunc_b5,
 
   if (emission) {
     if (emission_scale == 'FUV') {
-      if (length(Ly_limit) == 1 | all(escape_frac == escape_frac[1])) {
+      if (length(Ly_limit) == 1 || all(escape_frac == escape_frac[1])) {
         sel = which(wave_lum < Ly_limit[1])
         All_lum = (1 - escape_frac) * sum(.qdiff(wave_lum[sel]) * lum_unatten[sel])
       } else{
@@ -476,7 +478,7 @@ SFHfunc = function(massfunc = massfunc_b5,
 
   lumtot_atten = lumtot_unatten - sum(.qdiff(wave_lum) * lum)
 
-  if (z < 0 | is.null(filters)) {
+  if (z < 0 || is.null(filters)) {
     out = NULL
     flux = NULL
   } else{
@@ -560,7 +562,7 @@ SFHfunc = function(massfunc = massfunc_b5,
     Zvec = Zvec[sel]
   }
 
-  if (SMstar & requireNamespace("ParmOff", quietly = TRUE)) {
+  if (SMstar && requireNamespace("ParmOff", quietly = TRUE)) {
     SMstar = ParmOff::ParmOff(.func = SMstarfunc, #the function we want to run
                               .args = dots, #the superset of potential matching parameters
                               massfunc = massfunc,
@@ -676,8 +678,8 @@ SMstarfunc = function(massfunc = massfunc_b5,
     ))
     Zlist = interp_param(Zvec, speclib$Z, log = TRUE)
     Zwmat = matrix(0, length(speclib$Age), length(speclib$Z))
-    Zwmat[cbind(1:length(speclib$Age), Zlist[, 'ID_hi'])] = Zlist[, 'wt_hi']
-    Zwmat[cbind(1:length(speclib$Age), Zlist[, 'ID_lo'])] = Zlist[, 'wt_lo']
+    Zwmat[cbind(seq_along(speclib$Age), Zlist[, 'ID_hi'])] = Zlist[, 'wt_hi']
+    Zwmat[cbind(seq_along(speclib$Age), Zlist[, 'ID_lo'])] = Zlist[, 'wt_lo']
     Zuse = which(.colSums(Zwmat, dim(Zwmat)[1], dim(Zwmat)[2]) > 0)
     Zdoweight = TRUE
   } else{
@@ -688,7 +690,9 @@ SMstarfunc = function(massfunc = massfunc_b5,
 
   if (intSFR) {
     massvec = rep(0, length(agevec))
-    for (i in 1:length(agevec)) {
+    zerobin = .zero_bins(massfunc, speclib$AgeBins*agescale, massfunc_args)
+    for (i in seq_along(agevec)) {
+      if (zerobin[i]) next # skips if bin is zero
       tempint = try(do.call('integrate', c(
         list(
           f = massfunc,
@@ -704,10 +708,10 @@ SMstarfunc = function(massfunc = massfunc_b5,
         massvec[i] = tempint
       }
     }
-    if (sum(massvec, na.rm = TRUE) == 0) {
+    if (sum(massvec, na.rm = TRUE) == 0 && !all(zerobin)) {
       #pracma integral seems to work for very bursty star formation where integrate fails
       massvec = rep(0, length(agevec))
-      for (i in 1:length(agevec)) {
+      for (i in seq_along(agevec)) {
         tempint = try(do.call('integral', c(
           list(
             f = massfunc,
@@ -740,7 +744,7 @@ SMstarfunc = function(massfunc = massfunc_b5,
     }
   }
 
-  if (!is.null(agemax) & intSFR==FALSE) {
+  if (!is.null(agemax) && intSFR==FALSE) {
     massvec[speclib$Age > agemax] = 0
   }
 
@@ -924,7 +928,7 @@ SFHburst = function(burstmass = 1e8,
   }
 
   if (!is.null(filters)) {
-    if (filters[1] == 'all' | filters[1] == 'GAMA') {
+    if (filters[1] == 'all' || filters[1] == 'GAMA') {
       filters = c(
         'FUV_GALEX',
         'NUV_GALEX',
@@ -990,7 +994,7 @@ SFHburst = function(burstmass = 1e8,
   lum = lum_unatten
   lumtot_unatten = sum(.qdiff(wave_lum) * lum)
 
-  if (tau_birth != 0 & burstage <= 1e7) {
+  if (tau_birth != 0 && burstage <= 1e7) {
     lum = lum * CF_birth(wave_lum, tau = tau_birth, pow = pow_birth)
     lumtot_birth = lumtot_unatten - sum(.qdiff(wave_lum) * lum)
   } else{
@@ -1009,7 +1013,7 @@ SFHburst = function(burstmass = 1e8,
     if(!is.null(LSF)){
       if(is.function(LSF)){
         vel_LSF = LSF(wave_lum*(1 + z)) #to get LSF dispersion in km/s into z in the oberved frame
-      }else if(is.matrix(LSF) | is.data.frame(LSF)){
+      }else if(is.matrix(LSF) || is.data.frame(LSF)){
         vel_LSF = approx(x=log10(LSF[,1]), y=LSF[,2], xout=log10(wave_lum*(1 + z)), rule=2)$y
       }else if(is.numeric(LSF) && length(LSF) == 1){
         vel_LSF = rep(LSF, length(wave_lum))
@@ -1025,9 +1029,9 @@ SFHburst = function(burstmass = 1e8,
     lum = .disp_stars_cpp(wave_lum_log, lum_log, z_disp, grid, weights, res)
   }
 
-  if (emission & burstage < 1e7) {
+  if (emission && burstage < 1e7) {
     if (emission_scale == 'FUV') {
-      if (length(Ly_limit) == 1 | all(escape_frac == escape_frac[1])) {
+      if (length(Ly_limit) == 1 || all(escape_frac == escape_frac[1])) {
         sel = which(wave_lum < Ly_limit[1])
         All_lum = (1 - escape_frac) * sum(.qdiff(wave_lum[sel]) * lum_unatten[sel])
       } else{
@@ -1118,7 +1122,7 @@ SFHburst = function(burstmass = 1e8,
     SFRburst = 0
   }
 
-  if (z < 0 | is.null(filters)) {
+  if (z < 0 || is.null(filters)) {
     return(
       list(
         wave_lum = wave_lum,
@@ -1227,4 +1231,33 @@ SFHburst = function(burstmass = 1e8,
       emission_input = emission_input
     )
   )
+}
+
+.zero_bins = function(massfunc, bins, massfunc_args = list()) {
+  nbin = length(bins) - 1
+  none_case = rep(FALSE, nbin)
+
+  # checking massfunc is an approxfunc with appropriate data
+  # so that we can safely use this speed up. If not we default
+  # to the original implementation ( by assuming all false)
+  if (
+    length(massfunc_args) > 0 ||
+      !is.function(massfunc) ||
+      !identical(body(massfunc), body(stats::approxfun(1:2, 1:2)))
+  ) {
+    return(none_case)
+  }
+
+  # Getting the values of x and y from the given massfunc
+  env = environment(massfunc)
+  x = get0('x', envir = env, inherits = FALSE)
+  y = get0('y', envir = env, inherits = FALSE)
+
+  edge = massfunc(bins)
+  edge_zero = !is.na(edge) & edge == 0
+  xnz = sort(x[is.na(y) | y !=0])
+  lo = pmin(bins[-length(bins)], bins[-1])
+  hi = pmax(bins[-length(bins)], bins[-1])
+  inside = findInterval(hi, xnz, left.open = TRUE) - findInterval(lo, xnz)
+  edge_zero[-length(bins)] & edge_zero[-1] & inside == 0
 }
